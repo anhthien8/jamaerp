@@ -343,3 +343,7 @@ app.include_router(media_router, prefix="/api/v1")
 # Chế độ thưởng + Hũ doanh số (23/10/2026).
 from app.api.che_do_thuong import router as che_do_thuong_router
 app.include_router(che_do_thuong_router, prefix="/api/v1")
+
+# Cổng MCP cho trợ lý AI ngoài — Hermes, OpenMausBot… (05/12/2026). Ở gốc: POST /mcp.
+from app.api.cong_mcp import router as mcp_router
+app.include_router(mcp_router)

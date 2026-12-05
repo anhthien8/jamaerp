@@ -15,6 +15,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '05/12/2026',
+    title: 'Quản trị viên nối được trợ lý AI bên ngoài (Hermes, OpenMausBot, Claude) vào ERP để tra cứu',
+    tag: 'MỚI',
+    news: [
+      'Mục này chỉ dành cho quản trị viên; nhân viên không thấy gì thay đổi, cách đăng nhập và quyền xem dữ liệu của mọi người giữ nguyên.',
+      'Cài đặt → nhóm «Tích hợp» có thêm thẻ «Kết nối trợ lý AI (MCP)»: bấm «Tạo mã kết nối», rồi bấm chép sẵn cấu hình cho Hermes hoặc OpenMausBot và dán vào phần mềm đó.',
+      'Trợ lý chỉ đọc, không sửa hay xoá được gì, và chỉ thấy đúng những gì tài khoản của người tạo mã thấy. Không đọc được khoá AI, bản sao lưu hay tệp đính kèm.',
+      'Mã dùng được 90 ngày và chỉ hiện một lần. Lộ mã thì bấm ảnh đại diện → «Đăng xuất các thiết bị khác»: mọi mã đã cấp hết hiệu lực ngay.',
+    ],
+    test: [
+      'Tài khoản quản trị: Cài đặt → Tích hợp → «Kết nối trợ lý AI (MCP)» → «Tạo mã kết nối» → hiện 3 nút chép; địa chỉ ghi crm.jamahome.vn/mcp.',
+      'Tài khoản không phải quản trị: vào Cài đặt không thấy thẻ này.',
+      'Mọi tài khoản: đăng nhập, mở app, bot Telegram vẫn chạy như trước.',
+    ],
+  },
+  {
     date: '26/11/2026',
     title: 'Trưởng phòng xem được trang «Dữ liệu chung» cùng Ban giám đốc',
     tag: 'MỚI',

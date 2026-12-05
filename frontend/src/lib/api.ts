@@ -1159,6 +1159,10 @@ class ApiClient {
   async logoutOtherDevices() {
     return this.request<{ status: string; message: string }>('/auth/logout-all', { method: 'POST' });
   }
+  // Mã kết nối MCP (chỉ admin): trợ lý AI ngoài đọc ERP bằng quyền của người cấp
+  async capMaMcp() {
+    return this.request<{ token: string; han_ngay: number }>('/auth/mcp-token', { method: 'POST' });
+  }
   async forgotPassword(email: string) {
     return this.request<{ status: string; message: string }>('/auth/forgot-password', {
       method: 'POST', body: { email },

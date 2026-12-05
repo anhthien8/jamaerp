@@ -17,7 +17,7 @@ from app.schemas.user import (
 )
 from app.middleware.auth import (
     verify_password, hash_password, create_access_token, get_current_user,
-    cat_phien_cu,
+    cat_phien_cu, create_mcp_token, MCP_HAN_NGAY,
 )
 
 settings = get_settings()
@@ -253,6 +253,19 @@ async def telegram_auth(
         access_token=token,
         user=UserResponse.model_validate(user),
     )
+
+
+@router.post("/mcp-token")
+async def cap_ma_mcp(current_user: User = Depends(get_current_user)):
+    """Cấp mã kết nối MCP cho trợ lý AI ngoài (Hermes, OpenMausBot, Claude…).
+
+    Chỉ admin, mã mang đúng danh người bấm: trợ lý thấy đúng những gì người đó thấy,
+    và chỉ đọc. Mã không lưu ở server — mất thì cấp mã mới; thu hồi bằng «Đăng xuất
+    các thiết bị khác».
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Chỉ quản trị viên được cấp mã kết nối MCP")
+    return {"token": create_mcp_token(current_user), "han_ngay": MCP_HAN_NGAY}
 
 
 @router.get("/me", response_model=UserResponse)

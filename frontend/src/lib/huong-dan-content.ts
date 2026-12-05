@@ -26,7 +26,7 @@ export interface GuideSection {
   blocks: GuideBlock[];
 }
 
-export const GUIDE_UPDATED = '26/11/2026';
+export const GUIDE_UPDATED = '05/12/2026';
 
 export const GUIDE_SECTIONS: GuideSection[] = [
   {
@@ -223,6 +223,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       {
         "type": "p",
         "text": "**Cấu hình AI — model trả phí** (chỉ Admin): ô chọn model chia 2 nhóm «Miễn phí / dùng thử» và «Trả phí theo lượt». Nhóm trả phí có ChatGPT (gpt-5.4-nano, gpt-5.4-mini, gpt-5.5) và Claude (Haiku, Sonnet, Opus). Gói ChatGPT Plus/Pro hay Claude Pro/Max **không** dùng được — phải tạo API key trả theo lượt: OpenAI ở platform.openai.com/api-keys (khoá bắt đầu sk-), Claude ở console.anthropic.com (khoá bắt đầu sk-ant-). Dán nhầm khoá khác nhà thì app báo đỏ và bỏ qua model đó. Nên để model miễn phí làm chính, model trả phí làm dự phòng cuối để đỡ tốn tiền; bấm «Test thử» để thử từng model."
+      },
+      {
+        "type": "p",
+        "text": "**Kết nối trợ lý AI (MCP)** (chỉ Admin): cho trợ lý AI bên ngoài như Hermes, OpenMausBot, Claude **tra cứu** dữ liệu ERP. Vào Cài đặt → nhóm «Tích hợp» → «Kết nối trợ lý AI (MCP)» → **Tạo mã kết nối**, rồi bấm «Chép cấu hình Hermes» hoặc «Chép cấu hình OpenMausBot» và dán vào phần mềm đó. Trợ lý **chỉ đọc**, và chỉ thấy đúng những gì tài khoản của người tạo mã thấy; không đọc được khoá AI, bản sao lưu hay tệp đính kèm. Mã chỉ hiện một lần, dùng được 90 ngày — ai cầm mã đều đọc được dữ liệu như bạn, nên đừng gửi qua nhóm chat. Lộ mã thì bấm ảnh đại diện → **Đăng xuất các thiết bị khác**: mọi mã đã cấp hết hiệu lực ngay."
       }
     ]
   },

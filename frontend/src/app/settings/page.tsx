@@ -420,6 +420,63 @@ function ZaloSection() {
   );
 }
 
+/** Cổng MCP (05/12/2026): trợ lý AI ngoài (Hermes, OpenMausBot, Claude…) ĐỌC dữ liệu ERP bằng quyền của
+ *  người cấp mã. Mã không lưu ở server — chỉ hiện một lần ở đây; thu hồi = «Đăng xuất các thiết bị khác». */
+function McpSection() {
+  const { toast } = useToast();
+  const [ma, setMa] = useState('');
+  const [han, setHan] = useState(0);
+  const [dang, setDang] = useState(false);
+  // Tên miền đang mở app (crm.jamahome.vn) — next.config chuyển tiếp /mcp sang backend.
+  const MCP_URL = `${window.location.origin}/mcp`;
+
+  const tao = async () => {
+    setDang(true);
+    try { const r = await api.capMaMcp(); setMa(r.token); setHan(r.han_ngay); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Lỗi', 'error'); }
+    finally { setDang(false); }
+  };
+  const chep = (ten: string, text: string) =>
+    navigator.clipboard.writeText(text).then(() => toast(`Đã chép ${ten}`, 'success'), () => toast('Không chép được', 'error'));
+
+  const mau: [string, string][] = [
+    ['cấu hình Hermes', `mcp_servers:\n  jama-erp:\n    url: ${MCP_URL}\n    headers:\n      Authorization: "Bearer ${ma}"\n`],
+    ['cấu hình OpenMausBot', JSON.stringify({ 'jama-erp': { type: 'http', url: MCP_URL, headers: { Authorization: `Bearer ${ma}` }, enabled: true } }, null, 2)],
+    ['mã kết nối', ma],
+  ];
+  return (
+    <div className="glass-card p-6">
+      <h2 className="text-lg font-semibold mb-1 flex items-center gap-2"><LineIcon name="link" />Kết nối trợ lý AI (MCP)</h2>
+      <p className="text-xs text-[var(--text-muted)] mb-4">
+        Cho Hermes, OpenMausBot, Claude… tra cứu ERP. Trợ lý chỉ đọc, và chỉ thấy đúng những gì tài khoản của bạn thấy.
+      </p>
+      <p className="text-xs mb-3">Địa chỉ: <code className="break-all">{MCP_URL}</code></p>
+      {ma && (
+        <div className="space-y-2 mb-3">
+          <p className="text-xs" style={{ color: 'var(--warning)' }}>
+            Mã chỉ hiện lần này, dùng được {han} ngày. Ai cầm mã đều đọc được dữ liệu như bạn — đừng gửi qua nhóm chat.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {mau.map(([ten, text]) => (
+              <button key={ten} onClick={() => chep(ten, text)}
+                className="px-3 py-1.5 rounded-full border border-white/10 text-xs flex items-center gap-1.5 hover:bg-white/5">
+                <LineIcon name="copy" size={14} />Chép {ten}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button onClick={tao} disabled={dang}
+        className="px-4 py-2 rounded-xl bg-[var(--gold-500)] text-black text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+        {dang ? 'Đang tạo...' : ma ? 'Tạo mã khác' : 'Tạo mã kết nối'}
+      </button>
+      <p className="text-[11px] text-[var(--text-muted)] mt-3">
+        Lộ mã? Bấm «Đăng xuất các thiết bị khác» — mọi mã đã cấp hết hiệu lực ngay.
+      </p>
+    </div>
+  );
+}
+
 function OfficeCheckinSection() {
   const xacNhan = useXacNhan();
   const { toast } = useToast();
@@ -1643,6 +1700,7 @@ export default function SettingsPage() {
               <AISettingsSection />
               <ZaloSection />
               <OfficeCheckinSection />
+              <McpSection />
             </div>
           </div>
         )}

@@ -1,5 +1,6 @@
 """JWT authentication middleware."""
 
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -47,6 +48,27 @@ def create_access_token(user_id: str, role: str, department: str) -> str:
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
+# Mã kết nối MCP (05/12/2026): JWT sống lâu cho trợ lý AI ngoài (Hermes, OpenMausBot…).
+# Chỉ cổng /mcp nhận — cổng đó chỉ ĐỌC — nên lộ mã cũng không sửa/xoá được gì qua REST.
+PHAM_VI_MCP = "mcp"
+MCP_HAN_NGAY = 90
+# Cổng /mcp bật cờ này quanh lời gọi nội bộ; ngoài nó ra decode_token từ chối mã MCP.
+qua_cong_mcp: ContextVar[bool] = ContextVar("qua_cong_mcp", default=False)
+
+
+def create_mcp_token(user: User) -> str:
+    """Mã kết nối MCP mang danh ``user``. Thu hồi = «Đăng xuất các thiết bị khác»
+    (users.phien_tu), như mọi token khác."""
+    luc_cap = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user.id),
+        "pv": PHAM_VI_MCP,
+        "iat": int(luc_cap.timestamp()),
+        "exp": luc_cap + timedelta(days=MCP_HAN_NGAY),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
 def moc_phien_moi() -> datetime:
     """Mốc «bây giờ» để ghi vào users.phien_tu — datetime naive, giờ UTC."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -86,12 +108,17 @@ def decode_token(token: str) -> dict:
         payload = jwt.decode(
             token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
         )
-        return payload
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token không hợp lệ hoặc đã hết hạn",
         )
+    if payload.get("pv") == PHAM_VI_MCP and not qua_cong_mcp.get():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Mã kết nối MCP chỉ dùng được ở cổng /mcp",
+        )
+    return payload
 
 
 async def get_current_user(
