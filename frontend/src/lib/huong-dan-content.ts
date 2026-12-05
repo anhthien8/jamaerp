@@ -1375,7 +1375,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       },
       {
         "type": "p",
-        "text": "**Ai thấy mục Báo cáo:** hầu hết vai trò (riêng Thiết kế, Giám sát thi công và Thu mua không có mục này). Trang gồm 4 khối: **Doanh thu** (kèm biểu đồ theo danh mục thu), **Phễu quy trình** (tỷ lệ chuyển đổi từ khách quan tâm thành hợp đồng), **Hiệu suất đội nhóm** (mỗi đội bao nhiêu leads, ký bao nhiêu HĐ), và **KPI tổng hợp** (8 ô số nhanh: tổng leads, dự án đang chạy, giá trị pipeline, tuân thủ SLA…)."
+        "text": "**Ai thấy mục Báo cáo:** hầu hết vai trò (riêng Thiết kế, Giám sát thi công và Thu mua không có mục này). Trang gồm 4 khối: **Doanh thu** (kèm biểu đồ theo danh mục thu), **Phễu quy trình** (tỷ lệ chuyển đổi từ khách quan tâm thành hợp đồng), **Hiệu suất đội nhóm** (mỗi đội bao nhiêu leads, ký bao nhiêu HĐ), và **KPI tổng hợp** (8 ô số nhanh chia 2 nhóm «Khách hàng tiềm năng» và «Hợp đồng & dự án»: tổng lead, lead quá hạn chăm, chăm khách đúng hạn, giá trị đang theo, hợp đồng đã ký, dự án đang chạy…; mỗi ô có một dòng giải thích, bấm vào ô là mở đúng trang — ô «Lead quá hạn chăm» mở Quy trình lọc sẵn khách quá hạn)."
       },
       {
         "type": "p",
@@ -2007,7 +2007,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       },
       {
         "type": "p",
-        "text": "Nhắn `/feedback` cho bot Telegram → chọn loại (Bug / Lỗi · Tính năng mới · Cải thiện workflow · Khác) → gõ nội dung. Xem lại phản hồi bằng `/myfeedback`. Trang «Góp ý» trên web là nơi Giám đốc và Ban Quản Trị đọc và trả lời các góp ý này."
+        "text": "Nhắn `/feedback` cho bot Telegram → chọn loại (Bug / Lỗi · Tính năng mới · Cải thiện workflow · Khác) → gõ nội dung. Xem lại phản hồi bằng `/myfeedback`. Trên web thì vào **Trợ giúp → Góp ý**, bấm **«Gửi góp ý»** góc trên phải: chọn loại, gõ nội dung (ít nhất 5 ký tự) rồi bấm **«Gửi»**. Ai cũng mở được trang này: nhân viên thấy **«Góp ý của tôi»** — các góp ý mình đã gửi (cả gửi qua bot), bấm vào một dòng để xem trạng thái và phản hồi của Ban Giám đốc. Giám đốc, Ban Quản Trị và Điều phối KD thấy góp ý của toàn công ty, đổi trạng thái và trả lời tại đây."
       },
       {
         "type": "list",

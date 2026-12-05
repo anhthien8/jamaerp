@@ -28,6 +28,20 @@ export const RELEASES: Release[] = [
   },
   {
     date: '05/12/2026',
+    title: 'Ai cũng gửi góp ý ngay trên web; ô KPI ở Báo cáo dễ đọc hơn',
+    tag: 'MỚI',
+    news: [
+      'Góp ý: mọi người đều thấy mục «Góp ý» trong Trợ giúp. Bấm «Gửi góp ý» góc trên phải, chọn loại (Lỗi, Tính năng mới, Cải thiện workflow, Khác), gõ nội dung rồi «Gửi» — không cần mở bot Telegram.',
+      'Góp ý của tôi: nhân viên thấy các góp ý mình đã gửi (cả gửi qua bot), bấm vào một dòng để xem trạng thái và phản hồi của Ban Giám đốc.',
+      'Báo cáo: khối «KPI tổng hợp» chia 2 nhóm «Khách hàng tiềm năng» và «Hợp đồng & dự án», mỗi ô có một dòng giải thích. Bấm vào ô là mở đúng trang — ô «Lead quá hạn chăm» mở Quy trình lọc sẵn khách quá hạn.',
+    ],
+    test: [
+      'Vào Trợ giúp → Góp ý → bấm «Gửi góp ý», gửi thử một góp ý ngắn → dòng mới hiện ngay trong danh sách.',
+      'Mở Báo cáo, kéo xuống «KPI tổng hợp», bấm ô «Lead quá hạn chăm» → Quy trình mở với bộ lọc «Quá hạn».',
+    ],
+  },
+  {
+    date: '05/12/2026',
     title: 'Quản trị viên nối được trợ lý AI bên ngoài (Hermes, OpenMausBot, Claude) vào ERP để tra cứu',
     tag: 'MỚI',
     news: [

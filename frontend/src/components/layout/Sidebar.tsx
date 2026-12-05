@@ -108,7 +108,9 @@ const ALL_ITEMS: NavItem[] = [
   { href: '/reports', label: 'Báo cáo', icon: Icon.reports, perm: 'canViewReports' },
   // Trước 12/08/2026 mục này gán nhầm quyền 'canViewReports' — trưởng phòng, sale, kế toán,
   // giám sát đều thấy "Góp ý" trong menu, bấm vào thì trang tự đá về Tổng quan (link chết).
-  { href: '/feedback', label: 'Góp ý', icon: Icon.reports, perm: 'canViewFeedback' },
+  // Từ 05/12/2026 mở cho mọi người: ai cũng gửi được góp ý trên web; người có quyền xem toàn công ty,
+  // còn lại trang tự chuyển sang «Góp ý của tôi» (máy chủ quyết, xem app/feedback/page.tsx).
+  { href: '/feedback', label: 'Góp ý', icon: Icon.reports },
   { href: '/permissions', label: 'Phân quyền', icon: Icon.users, perm: 'canManageUsers' },
   { href: '/users', label: 'Tài khoản', icon: Icon.users, perm: 'canManageUsers' },
   { href: '/huong-dan', label: 'Sổ tay', icon: Icon.guide },

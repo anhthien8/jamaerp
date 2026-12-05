@@ -105,3 +105,34 @@ async def test_sale_thuong_van_khong_xem_gop_y_toan_cong_ty(client, db_session, 
 
     resp = await client.get("/api/v1/feedback", headers=auth_header(sales_user))
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_gui_gop_y_tu_web(client, admin_user, sales_user):
+    """Nút «Gửi góp ý» trên web: ai đăng nhập cũng gửi được, admin thấy ngay trong danh sách."""
+    resp = await client.post("/api/v1/feedback", headers=auth_header(sales_user),
+                             json={"category": "bug", "content": "Nút lưu không ăn trên iPhone"})
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["user_name"] == sales_user.full_name
+
+    ds = (await client.get("/api/v1/feedback", headers=auth_header(admin_user))).json()["items"]
+    assert any(i["content"] == "Nút lưu không ăn trên iPhone" for i in ds)
+
+    loi = await client.post("/api/v1/feedback", headers=auth_header(sales_user),
+                            json={"category": "khac", "content": "ngắn"})
+    assert loi.status_code == 422
+    assert (await client.post("/api/v1/feedback", json={"category": "bug", "content": "không đăng nhập"})).status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_gop_y_cua_toi_khong_lo_cua_nguoi_khac(client, admin_user, sales_user):
+    """Trang Góp ý mở cho mọi người: «Góp ý của tôi» chỉ có góp ý của chính mình, kể cả khi chưa gắn Telegram."""
+    admin_user.telegram_user_id = None
+    sales_user.telegram_user_id = None
+    await client.post("/api/v1/feedback", headers=auth_header(admin_user),
+                      json={"category": "other", "content": "Góp ý của admin"})
+    await client.post("/api/v1/feedback", headers=auth_header(sales_user),
+                      json={"category": "other", "content": "Góp ý của sale"})
+
+    cua_sale = (await client.get("/api/v1/feedback/my", headers=auth_header(sales_user))).json()["items"]
+    assert [i["content"] for i in cua_sale] == ["Góp ý của sale"]

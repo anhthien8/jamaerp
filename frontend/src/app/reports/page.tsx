@@ -6,7 +6,8 @@ import { duongDangNhap } from '@/lib/dang-nhap';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import { api, DashboardExecutive, AccountingSummary } from '@/lib/api';
-import { formatCurrency, STAGE_CONFIG } from '@/lib/utils';
+import Link from 'next/link';
+import { formatCurrency, mauNhat, STAGE_CONFIG } from '@/lib/utils';
 import { labelOf, TX_CATEGORY_LABELS } from '@/lib/labels';
 import { getPermissions, UserRole } from '@/lib/roles';
 import AccessDenied from '@/components/ui/AccessDenied';
@@ -218,25 +219,62 @@ export default function ReportsPage() {
             {/* KPI Summary */}
             <div className="glass-card p-6 md:col-span-2">
               <h2 className="text-lg font-semibold mb-4">KPI tổng hợp</h2>
-              {dashboard ? (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { label: 'Tổng leads', value: dashboard.total_leads, color: '#3B82F6' },
-                    { label: 'Leads tháng này', value: dashboard.total_leads_month, color: '#8B5CF6' },
-                    { label: 'Dự án đang chạy', value: dashboard.active_projects, color: '#10B981' },
-                    { label: 'Giá trị pipeline', value: formatCurrency(dashboard.pipeline_value), color: '#C9A96E' },
-                    { label: 'Tuân thủ SLA', value: `${dashboard.sla_compliance?.toFixed(0) || 0}%`, color: '#10B981' },
-                    { label: 'Leads quá hạn', value: dashboard.overdue_leads, color: '#EF4444' },
-                    { label: 'HĐ ký', value: dashboard.total_contracts, color: '#C9A96E' },
-                    { label: 'Giá trị HĐ', value: formatCurrency(dashboard.total_contract_value), color: '#10B981' },
-                  ].map((kpi, i) => (
-                    <div key={i} className="p-3 rounded-lg text-center border-l-2" style={{ background: 'var(--surface-2)', borderLeftColor: kpi.color }}>
-                      <p className="text-xs text-[var(--text-muted)]">{kpi.label}</p>
-                      <p className="text-lg font-bold mt-1" style={{ color: kpi.color }}>{kpi.value}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
+              {dashboard ? (() => {
+                // Thân thiện hơn (05/12/2026): chia 2 nhóm, mỗi ô có icon + một dòng giải thích bằng lời thường,
+                // bấm vào là mở đúng trang để xử lý (ô «Lead quá hạn» mở sẵn bộ lọc quá hạn).
+                const sla = Math.round(dashboard.sla_compliance || 0);
+                const tyLeQuaHan = dashboard.total_leads ? Math.round(dashboard.overdue_leads / dashboard.total_leads * 100) : 0;
+                const nhom: { ten: string; o: { nhan: string; so: string | number; ghiChu: string; icon: string; mau: string; href?: string; thanh?: number }[] }[] = [
+                  { ten: 'Khách hàng tiềm năng', o: [
+                    { nhan: 'Tổng lead', so: dashboard.total_leads, ghiChu: 'Tất cả khách đang có trong quy trình', icon: 'users', mau: 'var(--info)', href: '/leads' },
+                    { nhan: 'Lead mới tháng này', so: dashboard.total_leads_month, ghiChu: 'Khách mới vào từ đầu tháng', icon: 'sparkle', mau: 'var(--gold-500)', href: '/leads' },
+                    { nhan: 'Lead quá hạn chăm', so: dashboard.overdue_leads, ghiChu: `${tyLeQuaHan}% số lead — cần gọi lại sớm`, icon: 'alert', mau: 'var(--danger)', href: '/leads?filter=overdue' },
+                    { nhan: 'Chăm khách đúng hạn', so: `${sla}%`, ghiChu: 'Tỷ lệ tuân thủ SLA', icon: 'clock', mau: sla >= 80 ? 'var(--success)' : sla >= 60 ? 'var(--warning)' : 'var(--danger)', thanh: sla },
+                  ] },
+                  { ten: 'Hợp đồng & dự án', o: [
+                    { nhan: 'Giá trị đang theo', so: formatCurrency(dashboard.pipeline_value), ghiChu: 'Giá trị pipeline, chưa chốt', icon: 'target', mau: 'var(--gold-500)', href: '/leads' },
+                    { nhan: 'Hợp đồng đã ký', so: dashboard.total_contracts, ghiChu: 'Số hợp đồng', icon: 'file', mau: 'var(--info)', href: '/contracts' },
+                    { nhan: 'Giá trị hợp đồng', so: formatCurrency(dashboard.total_contract_value), ghiChu: 'Tổng giá trị các hợp đồng', icon: 'money', mau: 'var(--success)', href: '/contracts' },
+                    { nhan: 'Dự án đang chạy', so: dashboard.active_projects, ghiChu: 'Đang triển khai, thi công', icon: 'building', mau: 'var(--success)', href: '/projects' },
+                  ] },
+                ];
+                return (
+                  <div className="space-y-5">
+                    {nhom.map(g => (
+                      <div key={g.ten}>
+                        <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)] mb-2">{g.ten}</p>
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+                          {g.o.map(k => {
+                            const noiDung = (
+                              <>
+                                <span className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center" style={{ background: mauNhat(k.mau, 15), color: k.mau }}>
+                                  <LineIcon name={k.icon} size={18} color="currentColor" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-sm text-[var(--text-secondary)]">{k.nhan}</span>
+                                  <span className="block text-2xl font-bold tabular-nums leading-tight mt-0.5" style={{ color: k.mau }}>{k.so}</span>
+                                  {k.thanh != null && (
+                                    <span className="block h-1.5 rounded-full mt-1.5 overflow-hidden" style={{ background: 'var(--surface-3)' }}>
+                                      <span className="block h-full rounded-full" style={{ width: `${Math.min(100, k.thanh)}%`, background: k.mau }} />
+                                    </span>
+                                  )}
+                                  <span className="block text-xs text-[var(--text-muted)] mt-1">{k.ghiChu}</span>
+                                </span>
+                                {k.href && <LineIcon name="arrowRight" size={16} color="var(--text-muted)" className="flex-shrink-0 self-center" />}
+                              </>
+                            );
+                            const lop = 'flex items-start gap-3 p-4 rounded-2xl transition-colors';
+                            const nen = { background: 'var(--surface-2)', border: '1px solid var(--border-subtle)' };
+                            return k.href
+                              ? <Link key={k.nhan} href={k.href} className={`${lop} hover:border-[var(--gold-500)]`} style={nen}>{noiDung}</Link>
+                              : <div key={k.nhan} className={lop} style={nen}>{noiDung}</div>;
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })() : (
                 <p className="text-sm text-red-300/80">Chưa tải được số liệu — bấm Tải lại ở đầu trang.</p>
               )}
             </div>

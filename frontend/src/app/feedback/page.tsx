@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import { api, FeedbackItem, laLoiThieuQuyen } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import { getPermissions, UserRole } from '@/lib/roles';
 import LineIcon from '@/components/ui/LineIcon';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -32,10 +31,17 @@ export default function FeedbackPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [selected, setSelected] = useState<FeedbackItem | null>(null);
   const [replyText, setReplyText] = useState('');
+  // Form «Gửi góp ý» trên web — trước đây chỉ gửi được qua bot Telegram /feedback.
+  const [moGui, setMoGui] = useState(false);
+  const [loaiGui, setLoaiGui] = useState('bug');
+  const [noiDungGui, setNoiDungGui] = useState('');
+  const [dangGui, setDangGui] = useState(false);
+  // Mở cho mọi người (05/12/2026): ai máy chủ không cho xem toàn công ty (403) thì xem «Góp ý của tôi».
+  // Dựa vào câu trả lời của máy chủ thay vì đoán theo vai ở trình duyệt — hai bên không lệch nhau.
+  const [cuaToi, setCuaToi] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) router.push(duongDangNhap());
-    if (!loading && user && !getPermissions(user.role as UserRole).canViewFeedback) router.push('/');
   }, [user, loading, router]);
 
   const loadFeedback = useCallback(async () => {
@@ -43,16 +49,16 @@ export default function FeedbackPage() {
     if (statusFilter) params.status = statusFilter;
     if (categoryFilter) params.category = categoryFilter;
     try {
-      const data = await api.getFeedback(params);
+      const data = cuaToi
+        ? await api.request<{ items: FeedbackItem[]; total: number }>('/feedback/my', { params: { page: String(page), page_size: '20' } })
+        : await api.getFeedback(params);
       setItems(data.items || []);
       setTotal(data.total || 0);
     } catch (e) {
-      // 403 = chưa được cấp quyền, khác hẳn "hệ thống lỗi" — nói rõ để đỡ báo nhầm sự cố.
-      toast(laLoiThieuQuyen(e)
-        ? 'Tài khoản của bạn chưa được cấp quyền xem góp ý toàn công ty.'
-        : 'Không thể tải danh sách góp ý', 'error');
+      if (!cuaToi && laLoiThieuQuyen(e)) { setCuaToi(true); return; }
+      toast('Không thể tải danh sách góp ý', 'error');
     }
-  }, [page, statusFilter, categoryFilter, toast]);
+  }, [page, statusFilter, categoryFilter, toast, cuaToi]);
 
   useEffect(() => { void Promise.resolve().then(() => loadFeedback()); }, [loadFeedback]);
 
@@ -66,16 +72,46 @@ export default function FeedbackPage() {
     loadFeedback();
   };
 
+  const guiGopY = async () => {
+    if (dangGui || noiDungGui.trim().length < 5) return;
+    setDangGui(true);
+    try {
+      const moi = await api.request<FeedbackItem>('/feedback', { method: 'POST', body: { category: loaiGui, content: noiDungGui.trim() } });
+      // Chèn thẳng dòng vừa gửi, không tải lại (tải ngay sau POST hay chạy trước khi máy chủ chốt).
+      if (page === 1 && (!statusFilter || statusFilter === moi.status) && (!categoryFilter || categoryFilter === moi.category)) {
+        setItems(prev => [moi, ...prev]);
+        setTotal(n => n + 1);
+      }
+      setMoGui(false);
+      setNoiDungGui('');
+      toast('Đã gửi góp ý', 'success');
+    } catch {
+      toast('Không gửi được góp ý, thử lại sau', 'error');
+    } finally {
+      setDangGui(false);
+    }
+  };
+
   if (loading || !user) return null;
 
   return (
     <Sidebar>
       <div className="p-6 animate-in">
-        <h1 className="text-2xl font-bold mb-1">Góp ý từ nhân sự</h1>
-        <p className="text-sm text-[var(--text-muted)] mb-6">{total} phản hồi · gửi qua bot Telegram lệnh /feedback</p>
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold mb-1">{cuaToi ? 'Góp ý của tôi' : 'Góp ý từ nhân sự'}</h1>
+            <p className="text-sm text-[var(--text-muted)]">
+              {cuaToi ? `${total} góp ý bạn đã gửi · Ban Giám đốc đọc và trả lời tại đây` : `${total} phản hồi`} · gửi ngay tại đây hoặc qua bot Telegram lệnh /feedback
+            </p>
+          </div>
+          <button onClick={() => setMoGui(true)}
+            className="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-semibold bg-[var(--gold-500)]">
+            <LineIcon name="plus" size={16} color="currentColor" />Gửi góp ý
+          </button>
+        </div>
 
         {/* Filters */}
-        <div className="flex gap-3 mb-4 flex-wrap">
+        {!cuaToi && <div className="flex gap-3 mb-4 flex-wrap">
           <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
             className="px-3 py-2 rounded-xl text-sm" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
             <option value="">Tất cả trạng thái</option>
@@ -86,14 +122,14 @@ export default function FeedbackPage() {
             <option value="">Tất cả loại</option>
             {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-        </div>
+        </div>}
 
         {/* Table */}
         <div className="rounded-2xl overflow-x-auto" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                <th className="text-left px-4 py-3 text-[var(--text-muted)]">Người gửi</th>
+                {!cuaToi && <th className="text-left px-4 py-3 text-[var(--text-muted)]">Người gửi</th>}
                 <th className="text-left px-4 py-3 text-[var(--text-muted)]">Loại</th>
                 <th className="text-left px-4 py-3 text-[var(--text-muted)]">Nội dung</th>
                 <th className="text-left px-4 py-3 text-[var(--text-muted)]">Trạng thái</th>
@@ -105,7 +141,7 @@ export default function FeedbackPage() {
                 <tr key={fb.id} className="cursor-pointer hover:bg-white/[0.03] transition-colors"
                   style={{ borderBottom: '1px solid var(--border-subtle)' }}
                   onClick={() => { setSelected(fb); setReplyText(fb.admin_reply || ''); }}>
-                  <td className="px-4 py-3 text-[var(--text-primary)]">{fb.user_name || 'N/A'}</td>
+                  {!cuaToi && <td className="px-4 py-3 text-[var(--text-primary)]">{fb.user_name || 'N/A'}</td>}
                   <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded-full bg-white/5">{CATEGORY_LABELS[fb.category] || fb.category}</span></td>
                   <td className="px-4 py-3 text-[var(--text-secondary)] max-w-[200px] truncate">{fb.content.substring(0, 80)}{fb.content.length > 80 ? '...' : ''}</td>
                   <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded-full font-medium" style={{ background: `${STATUS_COLORS[fb.status]}20`, color: STATUS_COLORS[fb.status] }}>{STATUS_LABELS[fb.status]}</span></td>
@@ -116,9 +152,9 @@ export default function FeedbackPage() {
           </table>
           {items.length === 0 && (
             <div className="text-center py-12">
-              <p className="text-lg mb-1"><LineIcon name="inbox" size={20} className="inline-block align-[-2px] mr-1.5" />Chưa có góp ý nào</p>
+              <p className="text-lg mb-1"><LineIcon name="inbox" size={20} className="inline-block align-[-2px] mr-1.5" />{cuaToi ? 'Bạn chưa gửi góp ý nào' : 'Chưa có góp ý nào'}</p>
               <p className="text-sm text-[var(--text-muted)]">
-                Nhân viên gửi góp ý qua bot Telegram bằng lệnh <span className="font-mono">/feedback</span> — gửi xong sẽ hiện ở đây.
+                Bấm <b>«Gửi góp ý»</b> ở trên, hoặc gửi qua bot Telegram bằng lệnh <span className="font-mono">/feedback</span> — gửi xong sẽ hiện ở đây.
               </p>
             </div>
           )}
@@ -132,16 +168,50 @@ export default function FeedbackPage() {
           </div>
         )}
 
+        {moGui && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+            <div className="w-full max-w-lg rounded-2xl p-6" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+              <h3 className="text-lg font-bold mb-4">Gửi góp ý</h3>
+              <div className="flex gap-2 flex-wrap mb-3">
+                {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                  <button key={k} onClick={() => setLoaiGui(k)}
+                    className="text-xs px-3 py-2 rounded-full font-medium"
+                    style={{ background: loaiGui === k ? 'color-mix(in srgb, var(--gold-500) 18%, transparent)' : 'var(--surface-3)', color: loaiGui === k ? 'var(--gold-500)' : 'var(--text-secondary)', border: `1px solid ${loaiGui === k ? 'var(--gold-500)' : 'transparent'}` }}>{v}</button>
+                ))}
+              </div>
+              <textarea value={noiDungGui} onChange={e => setNoiDungGui(e.target.value)} rows={5} autoFocus maxLength={5000}
+                className="w-full p-3 rounded-xl text-sm resize-none" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                placeholder="Gặp lỗi ở đâu, trên máy nào, hoặc muốn app làm thêm gì…" />
+              <div className="flex justify-end gap-2 pt-3">
+                <button onClick={() => setMoGui(false)} className="px-4 py-2 rounded-full text-sm bg-white/5">Hủy</button>
+                <button onClick={guiGopY} disabled={dangGui || noiDungGui.trim().length < 5}
+                  className="px-4 py-2 rounded-full text-sm font-semibold bg-[var(--gold-500)] disabled:opacity-40">{dangGui ? 'Đang gửi…' : 'Gửi'}</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Detail Modal */}
         {selected && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
             <div className="relative w-full max-w-lg rounded-2xl p-6" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }} onClick={e => e.stopPropagation()}>
-              <h3 className="text-lg font-bold mb-4">Chi tiết Feedback</h3>
+              <h3 className="text-lg font-bold mb-4">Chi tiết góp ý</h3>
               <div className="space-y-3 text-sm">
-                <div><span className="text-[var(--text-muted)]">Người gửi: </span>{selected.user_name || 'N/A'}</div>
+                {!cuaToi && <div><span className="text-[var(--text-muted)]">Người gửi: </span>{selected.user_name || 'N/A'}</div>}
                 <div><span className="text-[var(--text-muted)]">Loại: </span>{CATEGORY_LABELS[selected.category]}</div>
                 <div className="p-3 rounded-xl whitespace-pre-wrap" style={{ background: 'var(--surface-2)' }}>{selected.content}</div>
+                {cuaToi ? (
+                  <>
+                    <div><span className="text-[var(--text-muted)]">Trạng thái: </span><span className="font-medium" style={{ color: STATUS_COLORS[selected.status] }}>{STATUS_LABELS[selected.status] || selected.status}</span></div>
+                    <div>
+                      <span className="text-[var(--text-muted)]">Phản hồi của Ban Giám đốc:</span>
+                      <div className="mt-1 p-3 rounded-xl whitespace-pre-wrap" style={{ background: 'var(--surface-2)' }}>
+                        {selected.admin_reply || <span className="text-[var(--text-muted)]">Chưa có phản hồi</span>}
+                      </div>
+                    </div>
+                  </>
+                ) : (<>
                 <div>
                   <span className="text-[var(--text-muted)]">Trạng thái: </span>
                   <div className="flex gap-2 mt-1">
@@ -158,9 +228,10 @@ export default function FeedbackPage() {
                     className="w-full mt-1 p-3 rounded-xl text-sm resize-none" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-subtle)' }}
                     placeholder="Nhập phản hồi..." />
                 </div>
+                </>)}
                 <div className="flex gap-2 pt-2">
-                  <button onClick={() => updateFeedback(selected.id, undefined, replyText)}
-                    className="px-4 py-2 rounded-xl text-sm font-medium" style={{ background: 'var(--gold-500)', color: '#000' }}>Gửi phản hồi</button>
+                  {!cuaToi && <button onClick={() => updateFeedback(selected.id, undefined, replyText)}
+                    className="px-4 py-2 rounded-xl text-sm font-medium" style={{ background: 'var(--gold-500)', color: '#000' }}>Gửi phản hồi</button>}
                   <button onClick={() => setSelected(null)} className="px-4 py-2 rounded-xl text-sm bg-white/5">Đóng</button>
                 </div>
               </div>

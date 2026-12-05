@@ -32,6 +32,11 @@ class TelegramFeedbackCreate(BaseModel):
     content: str = Field(..., min_length=5, max_length=5000)
 
 
+class WebFeedbackCreate(BaseModel):
+    category: str = Field(..., pattern=r"^(bug|feature_request|workflow_improvement|other)$")
+    content: str = Field(..., min_length=5, max_length=5000)
+
+
 class FeedbackReply(BaseModel):
     status: str | None = Field(default=None, pattern=r"^(new|in_review|done|rejected)$")
     admin_reply: str | None = Field(default=None, max_length=5000)
@@ -67,6 +72,32 @@ async def create_feedback_from_telegram(
         "user_name": user.full_name if user else "Unknown",
         "created_at": feedback.created_at.isoformat(),
         "message": "Feedback đã được gửi thành công.",
+    }
+
+
+# ── Web: bất kỳ ai đăng nhập gửi góp ý (nút «Gửi góp ý» trên web) ──────
+
+@router.post("", status_code=201)
+async def create_feedback_from_web(
+    data: WebFeedbackCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    fb = Feedback(
+        user_id=current_user.id,
+        telegram_user_id=current_user.telegram_user_id,
+        category=data.category,
+        content=data.content.strip(),
+        status="new",
+    )
+    db.add(fb)
+    await db.flush()
+    return {
+        "id": fb.id, "user_id": fb.user_id, "user_name": current_user.full_name,
+        "telegram_user_id": fb.telegram_user_id,
+        "category": fb.category, "content": fb.content, "status": fb.status,
+        "admin_reply": fb.admin_reply,
+        "created_at": fb.created_at.isoformat(), "updated_at": fb.updated_at.isoformat(),
     }
 
 
@@ -123,10 +154,11 @@ async def list_my_feedback(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    q = select(Feedback).where(
-        (Feedback.user_id == current_user.id)
-        | (Feedback.telegram_user_id == current_user.telegram_user_id)
-    )
+    dk = Feedback.user_id == current_user.id
+    # Chưa gắn Telegram thì KHÔNG so telegram_user_id: `== None` thành `IS NULL` → lộ góp ý web của người khác.
+    if current_user.telegram_user_id is not None:
+        dk = dk | (Feedback.telegram_user_id == current_user.telegram_user_id)
+    q = select(Feedback).where(dk)
     count_q = select(func.count()).select_from(q.subquery())
     total = (await db.execute(count_q)).scalar() or 0
 
