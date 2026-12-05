@@ -16,6 +16,18 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: '05/12/2026',
+    title: 'Đối chiếu: dòng vừa xác nhận chuyển xuống cuối, có thanh đếm tiến độ',
+    tag: 'SỬA',
+    fixes: [
+      'Trang Đối chiếu: trước đây bấm lưu xong dòng vẫn nằm nguyên chỗ, nhìn như chưa ghi. Giờ dòng vừa ghi chuyển xuống cuối danh sách, mờ đi và có nhãn «Đã đối chiếu hôm nay».',
+      'Đầu danh sách có thanh «Đã đối chiếu hôm nay X/Y» để biết còn bao nhiêu hồ sơ. Dòng đã xong vẫn sửa lại được.',
+    ],
+    test: [
+      'Trưởng phòng hoặc Ban giám đốc: mở Việc hằng ngày → Đối chiếu, bấm «Đúng» ở một dòng rồi «Chỉ lưu 1 dòng» → dòng đó xuống cuối danh sách, thanh đếm tăng 1.',
+    ],
+  },
+  {
+    date: '05/12/2026',
     title: 'Quản trị viên nối được trợ lý AI bên ngoài (Hermes, OpenMausBot, Claude) vào ERP để tra cứu',
     tag: 'MỚI',
     news: [

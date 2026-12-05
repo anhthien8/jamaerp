@@ -731,6 +731,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
           "Bấm link **«Mở danh sách đối chiếu»** trong tin Telegram, trong thông báo hiện trên máy hoặc trong chuông (hoặc menu **Việc hằng ngày → Đối chiếu**, hoặc nút **«Đối chiếu phòng …»** ở đầu trang Dữ liệu chung). Link mở ra trang đăng nhập thì đăng nhập — xong sẽ vào thẳng danh sách đối chiếu. Trang chỉ hiện hồ sơ của phòng bạn, không hiện tiền.",
           "Dòng nào CRM ghi sai thì chọn: **Sai giai đoạn** (rồi chọn giai đoạn thật), **Tạm dừng** (bắt buộc ghi lý do) hoặc **Đã xong**. Có thể chọn thêm người phụ trách nếu dự án chưa có.",
           "Bấm nút cuối trang **«Còn lại đều đúng — Xác nhận»**: các dòng bạn không sửa được ghi là «Đúng».",
+          "Dòng vừa ghi xong chuyển xuống cuối danh sách, mờ đi và có nhãn **«Đã đối chiếu hôm nay»**; thanh đầu trang đếm số hồ sơ đã đối chiếu trong ngày. Dòng đã xong vẫn sửa lại được.",
           "Thiết kế, Dự toán–Thu mua, Thi công: tab **«Chưa xếp giai đoạn»** có ô tìm theo tên khách — thấy dự án cũ của phòng mình thì chọn giai đoạn để nhận về.",
           "Phòng Kinh doanh chỉ đối chiếu lead chờ ký (Đã gửi báo giá, Đang đàm phán). Muốn chuyển lead sang «Mất» hay «Deal đã thắng» thì bấm **Mở** và làm ở trang Quy trình."
         ]

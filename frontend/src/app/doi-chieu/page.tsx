@@ -19,7 +19,7 @@ import { useAuth } from '@/lib/auth';
 import { duongDangNhap } from '@/lib/dang-nhap';
 import { useToast } from '@/components/ui/Toast';
 import LineIcon from '@/components/ui/LineIcon';
-import { Trong } from '@/components/dashboard/KhoiDashboard';
+import { Thanh, Trong } from '@/components/dashboard/KhoiDashboard';
 import {
   api, DoiChieu, DoiChieuHoSo, DoiChieuMuc, KetQuaDoiChieu, PhongDuLieu,
 } from '@/lib/api';
@@ -44,6 +44,11 @@ function laPhong(x: string | null): x is PhongDuLieu {
 /** Tên ngắn của một dòng — lead không có mã nên lùi về tên. */
 function tenDong(r: Pick<DoiChieuHoSo, 'ma' | 'ten'>): string {
   return r.ma || r.ten || '';
+}
+
+/** Dòng đã được đối chiếu trong hôm nay (giờ VN) — chìm xuống cuối danh sách. */
+function xongHomNay(r: Pick<DoiChieuHoSo, 'doi_chieu_cuoi'>): boolean {
+  return !!r.doi_chieu_cuoi && ngayThang(r.doi_chieu_cuoi.luc) === ngayThang(new Date().toISOString());
 }
 
 function Chip({ chon, onClick, children, disabled }: { chon: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
@@ -81,6 +86,8 @@ function DoiChieuNoiDung() {
   const [chon, setChon] = useState<Record<string, Chon>>({});
   const [timKiem, setTimKiem] = useState('');
   const [dangGui, setDangGui] = useState(false);
+  /** Id các dòng vừa ghi ở lượt gửi gần nhất — để dòng đó hiện lại có chuyển động. */
+  const [vuaGhi, setVuaGhi] = useState<Set<string>>(new Set());
 
   const khoa = `${phong}|${tab}|${lanTai}`;
   const dangTai = khoaDaTai !== khoa;
@@ -119,7 +126,11 @@ function DoiChieuNoiDung() {
     });
   }, []);
 
-  const goc = useMemo(() => (tab === 'chua_xep' ? data?.chua_xep : data?.ho_so) || [], [data, tab]);
+  // Tab hồ sơ: dòng chưa đối chiếu hôm nay lên trước, dòng đã xong chìm xuống cuối (sort ổn định).
+  const goc = useMemo(() => (tab === 'chua_xep'
+    ? data?.chua_xep || []
+    : [...(data?.ho_so || [])].sort((a, b) => Number(xongHomNay(a)) - Number(xongHomNay(b)))), [data, tab]);
+  const soXong = tab === 'ho_so' ? goc.filter(xongHomNay).length : 0;
   const danhSach = useMemo(() => {
     const q = chuanHoaTim(timKiem.trim());
     if (!q) return goc;
@@ -169,6 +180,8 @@ function DoiChieuNoiDung() {
         phan.push(`${kq.loi.length} dòng lỗi (${tenLoi.join('; ')}${kq.loi.length > 3 ? '; …' : ''})`);
       }
       toast(phan.join(' · '), kq.loi.length > 0 ? 'warning' : 'success');
+      const loiIds = new Set(kq.loi.map(l => l.id));
+      setVuaGhi(new Set([...muc.map(m => m.id), ...(conLaiDung ? danhSach.map(r => r.id) : [])].filter(id => !loiIds.has(id))));
       setLanTai(n => n + 1);
     } catch (e) {
       toast(e instanceof Error && e.message ? e.message : 'Không lưu được đối chiếu', 'error');
@@ -246,6 +259,15 @@ function DoiChieuNoiDung() {
         </div>
       ) : data && (
         <>
+          {tab === 'ho_so' && goc.length > 0 && (
+            <div className="space-y-1.5" aria-live="polite">
+              <p className="text-xs text-[var(--text-secondary)]">
+                Đã đối chiếu hôm nay <b className="text-[var(--text-primary)]">{soXong}/{goc.length}</b>
+                {soXong === goc.length ? ' · xong hết' : ` · còn ${goc.length - soXong} hồ sơ`}
+              </p>
+              <Thanh pct={(soXong / goc.length) * 100} mau="var(--success)" />
+            </div>
+          )}
           <p className="text-[11px] text-[var(--text-muted)]">
             {danhSach.length} hồ sơ{dangTai ? ' · đang tải lại…' : ''}
             {tab === 'chua_xep' && ' · dự án nhập từ hệ thống cũ, chưa phòng nào nhận'}
@@ -260,6 +282,7 @@ function DoiChieuNoiDung() {
               {danhSach.map(r => (
                 <DongDoiChieu key={r.id} r={r} phong={phong} tab={tab} chon={chon[r.id]} nguoi={nguoi}
                   doiGiaiDoanDuAn={doiGiaiDoanDuAn}
+                  xong={tab === 'ho_so' && xongHomNay(r)} vuaGhi={vuaGhi.has(r.id)}
                   onDat={them => datChon(r.id, them)} />
               ))}
             </ul>
@@ -298,8 +321,12 @@ function DoiChieuNoiDung() {
   );
 }
 
-function DongDoiChieu({ r, phong, tab, chon, nguoi, doiGiaiDoanDuAn, onDat }: {
+function DongDoiChieu({ r, phong, tab, chon, nguoi, doiGiaiDoanDuAn, xong, vuaGhi, onDat }: {
   r: DoiChieuHoSo; phong: PhongDuLieu; tab: Tab; chon?: Chon;
+  /** Đã đối chiếu hôm nay: làm mờ + gắn nhãn; vẫn sửa lại được. */
+  xong: boolean;
+  /** Vừa ghi ở lượt gửi gần nhất: chạy chuyển động hiện lại. */
+  vuaGhi: boolean;
   nguoi: Array<{ id: string; ten: string }>;
   /** false = executive: backend chưa cho đổi giai đoạn / tạm dừng dự án. Lead đi luồng
    *  PUT /leads/{id}/stage riêng nên vẫn được «Sai giai đoạn». */
@@ -317,10 +344,16 @@ function DongDoiChieu({ r, phong, tab, chon, nguoi, doiGiaiDoanDuAn, onDat }: {
   const giaiDoanNhan = phong !== 'SALES' ? GIAI_DOAN_THEO_PHONG[phong] : [];
 
   return (
-    <li className="glass-card p-4 space-y-2">
+    <li className={`glass-card p-4 space-y-2 transition-opacity ${xong && !kq ? 'opacity-60' : ''} ${vuaGhi ? 'animate-in' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{r.ten}</p>
+          {xong && (
+            <p className="inline-flex items-center gap-1 text-[11px] font-semibold mt-0.5" style={{ color: 'var(--success)' }}>
+              <LineIcon name="check" size={12} color="currentColor" />
+              Đã đối chiếu hôm nay{r.doi_chieu_cuoi?.ket_qua ? ` · ${NHAN_KET_QUA[r.doi_chieu_cuoi.ket_qua] || r.doi_chieu_cuoi.ket_qua}` : ''}
+            </p>
+          )}
           <p className="text-[11px] text-[var(--text-muted)] mt-0.5 break-words">
             {[r.ma, r.khach && r.khach !== r.ten ? r.khach : null, r.dia_chi].filter(Boolean).join(' · ') || (laLead ? 'Lead' : '')}
           </p>
